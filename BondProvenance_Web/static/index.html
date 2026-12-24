@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="BondProvenance：输入分子结构，预测可能催化其上下游反应的代谢酶，并查看已知的底物、产物与反应信息。" />
+  <title>BondProvenance · 代谢酶预测</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#predict">跳到输入区</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="BondProvenance 首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="34" height="34" fill="none">
+            <path d="M20 4.5 33.4 12.3v15.4L20 35.5 6.6 27.7V12.3L20 4.5Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+            <circle cx="20" cy="14" r="3.1" fill="currentColor"/>
+            <circle cx="14.2" cy="24.4" r="2.6" fill="currentColor"/>
+            <circle cx="25.8" cy="24.4" r="2.6" fill="currentColor"/>
+            <path d="M20 17.1v2.6M17.7 22.8l-1.9-1.1M22.3 22.8l1.9-1.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>BondProvenance</strong>
+          <small>代谢酶预测</small>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#predict">预测</a>
+        <a href="#results">结果</a>
+        <a href="#about">说明</a>
+      </nav>
+
+      <div class="status-pill is-loading" id="backendStatus" role="status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="statusText">连接中…</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="container page-intro">
+      <h1>输入分子，预测代谢酶</h1>
+      <p class="lead">
+        绘制或粘贴一个分子结构，选择它作为底物（下游）或产物（上游），查看可能参与反应的候选代谢酶及其已知反应信息。
+      </p>
+    </section>
+
+    <section id="predict" class="container workspace" aria-label="分子输入与预测">
+      <div class="input-column">
+        <!-- 分子输入 -->
+        <div class="panel">
+          <div class="panel-head">
+            <h2>分子结构</h2>
+            <button type="button" id="btnClear" class="text-btn">清空画板</button>
+          </div>
+
+          <div class="examples-row">
+            <span class="examples-label">示例</span>
+            <div class="example-chips" id="exampleChips" role="group" aria-label="示例分子"></div>
+          </div>
+
+          <div class="editor-shell">
+            <div id="jsme_container" class="jsme-container">
+              <div class="editor-loading">
+                <span class="spinner dark" aria-hidden="true"></span>
+                <span>编辑器加载中…</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="smiles-row">
+            <label for="smilesInput">SMILES</label>
+            <input id="smilesInput" type="text" spellcheck="false" autocomplete="off" autocapitalize="off"
+                   placeholder="在画板绘制后自动出现；也可粘贴 SMILES 后点击“应用”" aria-describedby="smilesError" />
+            <button type="button" id="btnApplySmiles" class="btn secondary small">应用</button>
+            <button type="button" id="btnCopySmiles" class="btn-link">复制</button>
+          </div>
+          <p id="smilesError" class="field-error" role="alert" hidden></p>
+
+          <div class="preview-head">
+            <span>结构预览</span>
+            <span id="previewMeta" class="meta">等待输入</span>
+          </div>
+          <div class="preview-canvas" id="previewCanvas" aria-live="polite">
+            <div class="preview-empty">绘制或输入 SMILES 后显示二维结构</div>
+          </div>
+          <div class="props-grid" id="propsGrid" aria-label="分子信息"></div>
+        </div>
+
+        <!-- 预测设置 -->
+        <div class="panel">
+          <h2>预测设置</h2>
+          <div class="settings-row">
+            <div class="field">
+              <span class="field-label">预测方向</span>
+              <div class="role-grid" role="radiogroup" aria-label="预测方向">
+                <button type="button" class="role-option is-active" data-role="downstream" role="radio" aria-checked="true">作为底物（下游）</button>
+                <button type="button" class="role-option" data-role="upstream" role="radio" aria-checked="false">作为产物（上游）</button>
+              </div>
+              <p class="field-hint" id="roleHint">预测可能催化该底物下一步反应的酶。</p>
+            </div>
+
+            <div class="field field-small">
+              <label class="field-label" for="topK">候选数量</label>
+              <select id="topK" aria-label="候选数量">
+                <option value="5">5</option>
+                <option value="10" selected>10</option>
+                <option value="20">20</option>
+                <option value="30">30</option>
+                <option value="50">50</option>
+              </select>
+            </div>
+
+            <button type="button" id="btnPredict" class="btn primary big" disabled>预测</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="aside-column" aria-label="工具说明">
+        <h2>关于本工具</h2>
+        <p>输入一个分子结构，本工具会给出可能参与其上下游反应的候选代谢酶，并显示数据库中已收录的底物、产物与反应信息。</p>
+        <ul class="plain-list">
+          <li>排序分用于同一查询内的候选排序，不是概率，也不是实验或临床结论。</li>
+          <li>复杂分子、新骨架或数据库中缺少记录的基因，结果可靠性会下降。</li>
+          <li>“已知反应”来自 Rhea/UniProt 与 P450Rdb；没有收录不代表该酶没有催化功能。</li>
+          <li>若数据库中没有该分子的配对记录，页面只列出候选酶信息。</li>
+        </ul>
+        <p class="aside-note">仅供科研与教学使用。</p>
+      </aside>
+    </section>
+
+    <section id="results" class="container results-section" aria-label="预测结果" hidden>
+      <div class="results-head">
+        <div>
+          <h2>候选代谢酶</h2>
+          <p class="results-sub" id="resultSummary"></p>
+        </div>
+        <div class="export-actions" role="group" aria-label="导出结果">
+          <span class="export-label">导出</span>
+          <button type="button" class="btn-link" data-export="json">JSON</button>
+          <button type="button" class="btn-link" data-export="csv">CSV</button>
+          <button type="button" class="btn-link" data-export="svg">结构图 SVG</button>
+          <button type="button" class="btn-link" data-export="png">结构图 PNG</button>
+        </div>
+      </div>
+
+      <p id="staleBanner" class="notice" role="status" hidden>
+        输入或设置已更改；以下仍是上一次预测的结果。点击“预测”可刷新。
+      </p>
+      <p id="kbEmptyNote" class="plain-note" role="status" hidden></p>
+
+      <div class="kb-match-card" id="kbMatchCard" hidden>
+        <div class="kb-match-head">
+          <h3 id="kbMatchTitle">已知反应配对</h3>
+          <span class="meta" id="kbMatchMeta"></span>
+        </div>
+        <div id="kbMatchBody" class="kb-match-body"></div>
+      </div>
+
+      <div class="enzyme-table" id="resultCards" role="table" aria-label="候选代谢酶" aria-live="polite"></div>
+
+      <p class="result-note">
+        排序分越高，候选排序越靠前；它不是校准概率，也不是实验或临床结论。
+        “已知反应”为数据库收录的底物 → 产物记录，未收录不代表该酶没有催化功能。
+      </p>
+    </section>
+
+    <section id="about" class="container about-section" aria-label="使用说明">
+      <h2>使用说明</h2>
+      <dl class="about-list">
+        <dt>预测方向</dt>
+        <dd>“作为底物（下游）”预测可能催化该分子下一步转化的酶；“作为产物（上游）”预测可能生成该分子的酶。</dd>
+        <dt>已知反应</dt>
+        <dd>点击候选酶右侧的“查看已知反应”，可查看该酶在数据库中收录的底物、产物及来源文献。若查询分子本身有配对记录，会优先显示在候选列表上方。</dd>
+        <dt>结果解读</dt>
+        <dd>候选酶列表和排序分仅用于科研与教学参考；需要实验验证，不能替代酶学实验或临床判断。</dd>
+      </dl>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>BondProvenance · 代谢酶预测</span>
+      <span>仅供科研与教学使用 · 结构绘制 JSME · 结构渲染 RDKit · 已知反应数据 Rhea/UniProt、P450Rdb</span>
+    </div>
+  </footer>
+
+  <dialog id="kbDialog" class="kb-dialog" aria-labelledby="kbDialogTitle">
+    <div class="kb-dialog-head">
+      <div class="kb-dialog-title-wrap">
+        <h3 id="kbDialogTitle">已知反应</h3>
+        <p class="kb-dialog-sub" id="kbDialogSub"></p>
+      </div>
+      <button type="button" class="kb-close" id="kbClose" aria-label="关闭窗口">×</button>
+    </div>
+    <div class="kb-dialog-body" id="kbDialogBody"></div>
+    <div class="kb-dialog-foot">
+      <p class="kb-disclaimer" id="kbDialogNote"></p>
+      <button type="button" class="btn-link" id="kbLoadMore" hidden>加载更多</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="loadingOverlay" class="loading-overlay" hidden>
+    <div class="loader-box">
+      <span class="spinner dark" aria-hidden="true"></span>
+      <span>正在计算候选代谢酶…</span>
+    </div>
+  </div>
+
+  <script>
+    window.__jsmeReady = false;
+    window.jsmeOnLoad = function () {
+      window.__jsmeReady = true;
+      if (typeof window.initJsmeEditor === "function") window.initJsmeEditor();
+    };
+  </script>
+  <script src="/static/vendor/jsme/jsme.nocache.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

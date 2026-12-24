@@ -1,0 +1,11 @@
+# Dependencies for the desktop build environment (in addition to the Web requirements).
+# 1. Create a Python 3.13 virtual environment:
+#      python -m venv .venv-desktop-build
+# 2. Install CPU PyTorch first:
+#      .venv-desktop-build\Scripts\python.exe -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+# 3. Install the Web requirements and PyInstaller:
+#      .venv-desktop-build\Scripts\python.exe -m pip install -r BondProvenance_Web\requirements.txt
+#      .venv-desktop-build\Scripts\python.exe -m pip install pyinstaller==6.22.3
+torch==2.8.0
+pyinstaller==6.22.3
+-r ../BondProvenance_Web/requirements.txt

@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+venv/
+
+# Local runtime / logs
+*.log
+server.out.log
+server.err.log
+
+# Large inference bundle and build artifacts (distributed via GitHub Releases)
+BondProvenance_Web_Bundle_20261222/
+BondProvenance_Desktop/build/
+BondProvenance_Desktop/dist/
+release/
+*.zip
+*.tar.gz
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

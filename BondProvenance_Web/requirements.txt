@@ -1,0 +1,14 @@
+# 1) Install a matching PyTorch wheel first, e.g. CPU:
+#    pip install torch --index-url https://download.pytorch.org/whl/cpu
+#    (GPU: choose the index-url matching your CUDA version, e.g. /whl/cu128)
+# 2) Then: pip install -r requirements.txt
+fastapi>=0.115
+uvicorn>=0.30
+pydantic>=2.0
+transformers==5.27.1
+tokenizers==0.23.3
+huggingface-hub==2.7.0
+safetensors==0.8.0
+rdkit==2026.9.3
+numpy==2.5.5
+scipy==1.18.1
